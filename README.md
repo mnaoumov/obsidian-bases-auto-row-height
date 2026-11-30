@@ -30,14 +30,14 @@ A Bases table gives every row one fixed height: Short cuts long values off mid-s
 
 A copy of the vault ships with every release. You can access it via any of the following:
 
-1. Running the **`Bases Auto Row Height`: Open demo vault** command, on desktop. The command is not available on mobile, so use the next option there.
+1. Running the `Bases Auto Row Height: Open demo vault` command, on desktop. The command is not available on mobile, so use the next option there.
 2. Downloading `bases-auto-row-height-demo-vault.zip` from the [Releases](https://github.com/mnaoumov/obsidian-bases-auto-row-height/releases). It unzips into a single `bases-auto-row-height-demo-vault-<version>` folder.
 3. Browsing its source in [`demo-vault/`](./demo-vault/README.md) in this repository.
 
 ## What it does
 
 - **Auto row height** for every Bases table view, saved per view as `rowHeight: auto`. [01 Auto row height](<./demo-vault/01 Auto row height.md>)
-- **A command to toggle Auto**: **`Bases Auto Row Height`: Toggle Auto row height** switches the active table view between Auto and the row height it had before, so a hotkey can flip it without the view options. [01 Auto row height](<./demo-vault/01 Auto row height.md>)
+- **A command to toggle Auto**: `Bases Auto Row Height: Toggle Auto row height` switches the active table view between Auto and the row height it had before, so a hotkey can flip it without the view options. [01 Auto row height](<./demo-vault/01 Auto row height.md>)
 - **A table that still works like a table**: clicks, selection, the arrow keys, PageUp and PageDown and scrolling follow the real row heights. [01 Auto row height](<./demo-vault/01 Auto row height.md>)
 - **Late content followed**: a row grows when an image or other content in it renders after the table.
 - **Cell height per column**: a column can wrap in full or stop at 1, 2, 3 or 5 lines with an ellipsis, chosen from **Cell height** in its header menu and saved per view as `cellLines`. [03 Cell height](<./demo-vault/03 Cell height.md>)
@@ -96,7 +96,7 @@ Contributions are welcome — see [CONTRIBUTING](./CONTRIBUTING.md) to get set u
 
 Open issues through the [issue forms](https://github.com/mnaoumov/obsidian-bases-auto-row-height/issues/new/choose), not as blank issues.
 
-To report a bug from inside Obsidian, run the **`Bases Auto Row Height`: Report a bug** command. It opens the bug form with the plugin version, the Obsidian version and your operating system already filled in.
+To report a bug from inside Obsidian, run the `Bases Auto Row Height: Report a bug` command. It opens the bug form with the plugin version, the Obsidian version and your operating system already filled in.
 
 Filing from the CLI or the API (`gh issue create --body`, or an AI agent filing for you) skips the form, and `gh issue create --template` cannot load an issue form. In that case, open the matching form in [`.github/ISSUE_TEMPLATE/`](https://github.com/mnaoumov/obsidian-bases-auto-row-height/tree/HEAD/.github/ISSUE_TEMPLATE), copy every field as a `### <label>` heading in the form's order, and fill in each one. Always state the plugin version, the Obsidian version and your operating system.
 
