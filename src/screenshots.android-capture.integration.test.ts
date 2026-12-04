@@ -9,7 +9,8 @@
  * more of each value, which is why the mobile set is worth taking rather than reusing the desktop images.
  *
  * It runs on the dedicated `obsidian_screenshots` AVD, built at exactly 900x1600, so the device frame already IS the
- * listing size and needs no crop or rescale. The harness never installs the Obsidian APK on it, so provision it with
+ * listing size and needs no crop or rescale. Each frame is read from the device's framebuffer, because the Appium
+ * WebView screenshot draws the table squashed (see `shoot`). The harness never installs the Obsidian APK on it, so provision it with
  * `provision-obsidian-avd.ps1 -AvdName obsidian_screenshots`, and again whenever its Obsidian falls below the
  * manifest's `minAppVersion`: on 1.13.6 the table view has no `isGroupCollapsed`, the layout throws, and every shot
  * comes out on one fixed height.
@@ -27,11 +28,13 @@ import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
   buildDemoVaultPopulate,
-  captureObsidianScreenshot,
+  captureDeviceScreenshot,
   evalInObsidian,
   labelScreenshot,
+  paintOutStatusBar,
   pollInObsidian,
-  readPngDimensions
+  readPngDimensions,
+  resolveEmulatorDeviceId
 } from 'obsidian-integration-testing';
 import { getTemporaryVault } from 'obsidian-integration-testing/vitest-global-setup-plugin';
 import {
@@ -58,6 +61,24 @@ const POLL_TIMEOUT_IN_MILLISECONDS = 60_000;
 const TEST_TIMEOUT_IN_MILLISECONDS = 180_000;
 const SETTLE_DELAY_IN_MILLISECONDS = 1500;
 
+/**
+ * How long the hidden navbar is given to leave the screen before the framebuffer is read.
+ */
+const NAVBAR_REPAINT_DELAY_IN_MILLISECONDS = 300;
+
+/**
+ * The AVD the frames are taken on, matched by name: never the first device `adb devices` lists, since a physical
+ * phone may be plugged into the same machine.
+ */
+const AVD_NAME = 'obsidian_screenshots';
+
+/**
+ * The status bar's height on the `obsidian_screenshots` AVD, in framebuffer pixels: 24dp at density 320. The harness
+ * refuses to paint a band whose bottom row is not one flat color, so a stale number fails the capture rather than
+ * painting over the app.
+ */
+const STATUS_BAR_HEIGHT_IN_PIXELS = 48;
+
 const SAMPLE_BASE_PATH = 'Materials/01 Auto row height/Projects.base';
 const SAMPLE_NOTES_FOLDER_PATH = 'Materials/01 Auto row height/Notes';
 const SAMPLE_ROW_COUNT = 6;
@@ -65,7 +86,10 @@ const SAMPLE_ROW_COUNT = 6;
 const IMAGES_DIRECTORY = join(process.cwd(), 'images', 'screenshots');
 const DEMO_VAULT_PATH = join(process.cwd(), 'demo-vault');
 
+let deviceId = '';
+
 beforeAll(async () => {
+  deviceId = await resolveEmulatorDeviceId({ avdName: AVD_NAME });
   const vault = getTemporaryVault();
 
   // Only the `Materials/` fixtures: the sample base and the six notes it lists.
@@ -150,6 +174,23 @@ describe('mobile store screenshots', () => {
 });
 
 /**
+ * Hides or shows the mobile navbar at the bottom of the screen.
+ *
+ * @param isHidden - Whether the navbar is hidden.
+ */
+async function setNavbarHidden(isHidden: boolean): Promise<void> {
+  await evalInObsidian({
+    callback({ isHidden: shouldHide }): void {
+      for (const navbarEl of document.querySelectorAll<HTMLElement>('.mobile-navbar')) {
+        navbarEl.style.visibility = shouldHide ? 'hidden' : '';
+      }
+    },
+    input: { isHidden },
+    vaultPath: vaultPath()
+  });
+}
+
+/**
  * Rewrites the `rowHeight` line of the sample base, the way the view options menu does, and (re)opens it.
  *
  * @param rowHeight - `auto`, or `` for Short.
@@ -173,22 +214,38 @@ async function setRowHeight(rowHeight: '' | 'auto'): Promise<void> {
 /**
  * Captures the device screen, captions it and writes it as `images/screenshots/screenshot-mobile-<index>.png`.
  *
- * The capture is the device's own framebuffer, so its size is asserted before captioning: run against any AVD but
- * the 900x1600 one and this fails loudly instead of shipping an off-spec image.
+ * The frame is the device's framebuffer (`captureDeviceScreenshot`), never the Appium WebView screenshot. The WebView route
+ * re-renders the page off screen, and on this AVD it draws the Bases table squashed vertically: on Short, rows laid
+ * out 30 CSS px tall came out about 10 px tall, with every glyph flattened to match, while the phone's own screen
+ * showed them right. The framebuffer is what a phone shows.
+ *
+ * The framebuffer carries the status bar and the mobile navbar, which the page route did not. The status bar's clock
+ * and battery are painted out, so two runs give the same frame. The navbar is hidden for the length of the capture,
+ * because the caption band would otherwise cut its buttons in half.
+ *
+ * Its size is asserted before captioning: run against any AVD but the 900x1600 one and this fails loudly instead of
+ * shipping an off-spec image.
  *
  * @param index - The 1-based listing position.
  * @param caption - The caption burned into the shot.
  */
 async function shoot(index: number, caption: string): Promise<void> {
-  // Re-opening the base plays a short transition on mobile; a frame taken inside it shows the table squashed
-  // Vertically, so let it finish first.
+  // Re-opening the base plays a short transition on mobile; let it finish first.
   await sleep(SETTLE_DELAY_IN_MILLISECONDS);
-  const captured = await captureObsidianScreenshot({ vaultPath: vaultPath() });
+  await setNavbarHidden(true);
+  let captured: Uint8Array;
+  try {
+    await sleep(NAVBAR_REPAINT_DELAY_IN_MILLISECONDS);
+    captured = await captureDeviceScreenshot({ deviceId });
+  } finally {
+    await setNavbarHidden(false);
+  }
   expect(readPngDimensions(captured)).toStrictEqual({
     heightInPixels: HEIGHT_IN_PIXELS,
     widthInPixels: WIDTH_IN_PIXELS
   });
-  const labeled = await labelScreenshot(captured, { text: caption });
+  const painted = await paintOutStatusBar(captured, { heightInPixels: STATUS_BAR_HEIGHT_IN_PIXELS });
+  const labeled = await labelScreenshot(painted, { text: caption });
   mkdirSync(IMAGES_DIRECTORY, { recursive: true });
   writeFileSync(join(IMAGES_DIRECTORY, `screenshot-mobile-${String(index)}.png`), labeled);
 }
