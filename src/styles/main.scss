@@ -9,6 +9,14 @@
 
 /* A table with the Auto row height wraps its cells, and each cell grows past its row when its content does,
    which is what tells the plugin to lay the rows out again. */
+/* The core table makes every input as tall as a Short row, but only in a table without `mod-multiline`, which an
+   Auto table carries. Without this its inputs take the app-wide `--input-height`, the touch size on a phone or a
+   theme's own value, and a one-line row comes out taller than Short. It is set on the body, not on the row, because
+   every row carries its own laid-out height in the same variable; the body still sees the table's Short height. */
+.bases-table-container.mod-auto-row-height .bases-tbody {
+  --input-height: var(--bases-table-row-height);
+}
+
 .bases-table-container.mod-auto-row-height .bases-tbody .bases-td {
   white-space: normal;
   overflow-wrap: anywhere;
