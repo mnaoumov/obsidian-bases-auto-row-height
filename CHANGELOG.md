@@ -1,5 +1,34 @@
 # CHANGELOG
 
+## 1.1.0
+
+This release has 2 new features, 4 fixes and 10 documentation changes. 4 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **auto-row-height:** toggle a table view between Auto and its previous row height from a command
+- **auto-row-height:** let each column of an Auto table wrap in full or stop at a few lines
+
+### Fixed
+
+- **cell-lines:** stop the line cap cutting a text box's last line
+- **screenshots:** retake the mobile screenshots from the device framebuffer
+- **auto-row-height:** keep a one-line Auto row as tall as a Short row
+- **deps:** float @mnaoumov/typescript-dev-toolkit to ^11.1.2
+
+### Documentation
+
+- show the Obsidian downloads badge in the README
+- sign the license as Michael Naumov
+- **readme:** add the missing comma to the Debugging section
+- write the remaining command names as code
+- write bare command names as code
+- write command names as one code span
+- say the Open demo vault command is desktop-only
+- **readme:** refresh the See also search
+- **readme:** add the minimum Obsidian version and CI badges
+- **readme:** show the Buy Me a Coffee button in the Support section
+
 ## 1.0.2
 
 This release has 1 fix and 3 documentation changes. 7 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
