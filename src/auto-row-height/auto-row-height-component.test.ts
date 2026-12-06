@@ -40,6 +40,10 @@ import {
   CELL_LINES_VARIABLE,
   LINE_CLAMP_CLASS
 } from './cell-lines.ts';
+import {
+  CELL_TOGGLE_CLASS,
+  EXPANDED_CELL_CLASS
+} from './cell-toggle.ts';
 
 const BASE_ROW_HEIGHT = 30;
 const CELL_PROPERTIES = ['note.title', 'note.summary'];
@@ -75,9 +79,14 @@ interface FakeData {
 }
 
 interface FakeEntry {
+  readonly file: FakeFile;
   readonly height: number;
   readonly name: string;
   readonly unrendered?: boolean;
+}
+
+interface FakeFile {
+  readonly path: string;
 }
 
 interface FakeGroup {
@@ -149,7 +158,7 @@ class FakeResizeObserver {
 }
 
 function makeEntries(...heights: number[]): FakeEntry[] {
-  return heights.map((height, index) => ({ height, name: `Note ${String(index)}` }));
+  return heights.map((height, index) => ({ file: { path: `Note ${String(index)}.md` }, height, name: `Note ${String(index)}` }));
 }
 
 let fixture: Fixture;
@@ -275,7 +284,11 @@ function createRow(entry: FakeEntry): FakeRow {
       clientHeight: { configurable: true, get: () => Number.parseFloat(el.style.getPropertyValue('--bases-table-row-height')) || 0 },
       offsetHeight: { configurable: true, get: () => el.style.getPropertyValue('--bases-table-row-height') === 'auto' ? entry.height : 0 }
     });
-    Object.defineProperty(cellEl, 'offsetHeight', { configurable: true, get: () => Number(cellEl.dataset['height'] ?? entry.height) });
+    Object.defineProperties(cellEl, {
+      offsetHeight: { configurable: true, get: () => Number(cellEl.dataset['height'] ?? entry.height) },
+      // A test marks a cell cut by giving its content a scroll height past its client height, which is 0 here.
+      scrollHeight: { configurable: true, get: () => Number(cellEl.dataset['scrollHeight'] ?? 0) }
+    });
     return { el: tdEl, prop };
   });
   return { cells, el, entry };
@@ -384,7 +397,7 @@ describe('AutoRowHeightComponent', () => {
 
   it('gives a row the view did not render the minimum height', () => {
     fixture.component.load();
-    const view = createView([{ entries: [{ height: 80, name: 'Hidden', unrendered: true }, { height: 50, name: 'Shown' }] }]);
+    const view = createView([{ entries: [{ file: { path: 'Hidden.md' }, height: 80, name: 'Hidden', unrendered: true }, { file: { path: 'Shown.md' }, height: 50, name: 'Shown' }] }]);
     view.updateVirtualDisplay();
     expect(view.isInDocument).toBe(true);
     expect(rowLayout(view)).toStrictEqual(['Shown@30px:50px']);
@@ -771,6 +784,110 @@ describe('AutoRowHeightComponent', () => {
     }
   });
 
+  it('gives a cut cell of a clamped column a toggle that expands its whole row, and collapses it again', () => {
+    fixture.component.load();
+    const { view } = createStoredView({ cellLines: { 'note.summary': 2, 'note.title': 1 }, rowHeight: 'auto' });
+    view.updateVirtualDisplay();
+    markSummaryCut(view, 0);
+    view.updateVirtualDisplay();
+    expect(toggleStates(view)).toStrictEqual([['', 'false'], ['', '']]);
+
+    const toggleEl = getSummaryToggle(view, 0);
+    // A press on the toggle never starts a selection; a press on the cell still does.
+    expect(wasPointerdownPrevented(toggleEl)).toBe(true);
+    expect(wasPointerdownPrevented(view.rows[0]?.cells[1]?.el.querySelector<HTMLElement>('.bases-table-cell') ?? view.containerEl)).toBe(false);
+
+    const updateCount = view.updateCount;
+    expect(wasClickPrevented(toggleEl.createDiv())).toBe(true);
+    expect(view.updateCount).toBe(updateCount + 1);
+    expect(expandedMarks(view)).toStrictEqual([[true, true], [false, false]]);
+    // The toggle stays on the column that was cut; the other clamped cell of the row gets none.
+    expect(toggleStates(view)).toStrictEqual([['', 'true'], ['', '']]);
+
+    // The expansion is kept across redraws, by the row's file.
+    view.updateVirtualDisplay();
+    expect(expandedMarks(view)[0]).toStrictEqual([true, true]);
+
+    wasClickPrevented(toggleEl);
+    expect(expandedMarks(view)).toStrictEqual([[false, false], [false, false]]);
+    expect(toggleStates(view)).toStrictEqual([['', 'false'], ['', '']]);
+
+    // A click elsewhere is the view's own.
+    expect(wasClickPrevented(view.containerEl)).toBe(false);
+    expect(wasPointerdownPrevented(view.containerEl)).toBe(false);
+  });
+
+  it('toggles a row from the keyboard: Enter and Space toggle, Escape only collapses', () => {
+    fixture.component.load();
+    const { view } = createStoredView({ cellLines: { 'note.summary': 2 }, rowHeight: 'auto' });
+    view.updateVirtualDisplay();
+    markSummaryCut(view, 1);
+    view.updateVirtualDisplay();
+    const toggleEl = getSummaryToggle(view, 1);
+
+    expect(wasToggleKeyPrevented(toggleEl, 'Escape')).toBe(false);
+    expect(wasToggleKeyPrevented(toggleEl, 'a')).toBe(false);
+    expect(toggleStates(view)[1]).toStrictEqual(['', 'false']);
+
+    expect(wasToggleKeyPrevented(toggleEl, 'Enter')).toBe(true);
+    expect(toggleStates(view)[1]).toStrictEqual(['', 'true']);
+    expect(wasToggleKeyPrevented(toggleEl, 'Escape')).toBe(true);
+    expect(toggleStates(view)[1]).toStrictEqual(['', 'false']);
+    expect(wasToggleKeyPrevented(toggleEl, ' ')).toBe(true);
+    expect(toggleStates(view)[1]).toStrictEqual(['', 'true']);
+    // A page key on the toggle is the toggle's, not a page.
+    expect(wasToggleKeyPrevented(toggleEl, 'PageDown')).toBe(false);
+    expect(view.getRowHeightMult()).toBe(1);
+  });
+
+  it('forgets an expansion once none of its columns is clamped', () => {
+    fixture.component.load();
+    const { store, view } = createStoredView({ cellLines: { 'note.summary': 2, 'note.title': 1 }, rowHeight: 'auto' });
+    view.updateVirtualDisplay();
+    markSummaryCut(view, 0);
+    view.updateVirtualDisplay();
+    wasClickPrevented(getSummaryToggle(view, 0));
+    expect(expandedMarks(view)[0]).toStrictEqual([true, true]);
+
+    // The title is still clamped, but the toggle was on the summary, so the expansion goes.
+    store['cellLines'] = { 'note.title': 1 };
+    view.updateVirtualDisplay();
+    expect(expandedMarks(view)[0]).toStrictEqual([false, false]);
+    store['cellLines'] = { 'note.summary': 2 };
+    view.updateVirtualDisplay();
+    expect(toggleStates(view)[0]).toStrictEqual(['', 'false']);
+  });
+
+  it('ignores a toggle outside the rendered rows', () => {
+    fixture.component.load();
+    const { view } = createStoredView({ cellLines: { 'note.summary': 2 }, rowHeight: 'auto' });
+    view.updateVirtualDisplay();
+    const strayEl = view.containerEl.createEl('button', { cls: CELL_TOGGLE_CLASS });
+    const updateCount = view.updateCount;
+    expect(wasClickPrevented(strayEl)).toBe(true);
+    expect(view.updateCount).toBe(updateCount);
+  });
+
+  it('removes the toggles and the expansion when the table leaves Auto', () => {
+    fixture.component.load();
+    const { store, view } = createStoredView({ cellLines: { 'note.summary': 2 }, rowHeight: 'auto' });
+    view.updateVirtualDisplay();
+    markSummaryCut(view, 0);
+    view.updateVirtualDisplay();
+    const toggleEl = getSummaryToggle(view, 0);
+    wasClickPrevented(toggleEl);
+
+    store['rowHeight'] = '';
+    view.updateVirtualDisplay();
+    expect(view.containerEl.querySelectorAll(`.${CELL_TOGGLE_CLASS}`)).toHaveLength(0);
+    expect(expandedMarks(view)).toStrictEqual([[false, false], [false, false]]);
+    // Its listeners are gone too.
+    const updateCount = view.updateCount;
+    view.rows[0]?.cells[1]?.el.append(toggleEl);
+    expect(wasClickPrevented(toggleEl)).toBe(false);
+    expect(view.updateCount).toBe(updateCount);
+  });
+
   it('forgets a view when it unloads', () => {
     fixture.component.load();
     const view = createView([{ entries: makeEntries(40, 70) }]);
@@ -865,6 +982,26 @@ function dispatchPrevented(target: EventTarget): void {
   target.dispatchEvent(event_);
 }
 
+function expandedMarks(view: FakeTableView): boolean[][] {
+  return [...view.rows, ...view.unusedRows].map((row) => row.cells.map((cell) => cell.el.hasClass(EXPANDED_CELL_CLASS)));
+}
+
+function getSummaryToggle(view: FakeTableView, row: number): HTMLElement {
+  const toggleEl = view.rows[row]?.cells[1]?.el.querySelector<HTMLElement>(`:scope > .${CELL_TOGGLE_CLASS}`);
+  if (!toggleEl) {
+    throw new Error(`No summary toggle in row ${String(row)}.`);
+  }
+  return toggleEl;
+}
+
+function markSummaryCut(view: FakeTableView, row: number): void {
+  const contentEl = view.rows[row]?.cells[1]?.el.querySelector<HTMLElement>('.bases-table-cell');
+  if (!contentEl) {
+    throw new Error(`No summary cell in row ${String(row)}.`);
+  }
+  contentEl.dataset['scrollHeight'] = '100';
+}
+
 function openHeaderMenu(view: FakeTableView, column: number): Menu {
   const menu = Menu.create2__();
   vi.spyOn(Menu, 'forEvent').mockReturnValueOnce(menu);
@@ -885,5 +1022,27 @@ function pressPageKey(view: FakeTableView, key: string): number {
   }, { once: true });
   dispatchKey(view, key, {});
   return rows;
+}
+
+function toggleStates(view: FakeTableView): string[][] {
+  return view.rows.map((row) => row.cells.map((cell) => cell.el.querySelector(`:scope > .${CELL_TOGGLE_CLASS}`)?.getAttribute('aria-expanded') ?? ''));
+}
+
+function wasClickPrevented(target: HTMLElement): boolean {
+  const event_ = new MouseEvent('click', { bubbles: true, cancelable: true });
+  target.dispatchEvent(event_);
+  return event_.defaultPrevented;
+}
+
+function wasPointerdownPrevented(target: HTMLElement): boolean {
+  const event_ = new MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+  target.dispatchEvent(event_);
+  return event_.defaultPrevented;
+}
+
+function wasToggleKeyPrevented(target: HTMLElement, key: string): boolean {
+  const event_ = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key });
+  target.dispatchEvent(event_);
+  return event_.defaultPrevented;
 }
 /* eslint-enable unicorn/name-replacements -- The fake table view ends here. */

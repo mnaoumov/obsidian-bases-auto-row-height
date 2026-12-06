@@ -17,7 +17,13 @@ await require('/demoSetup.ts').setSummaryLines(app, 2);
 
 Every long summary now stops after its second line with an ellipsis, and every row is at most two lines tall. Click into a clamped cell to edit it: while you edit, the cell shows its whole value.
 
-Now let the column wrap in full again:
+## Expand a trimmed row
+
+A clamped cell that hides part of its value shows a small expand button in its bottom corner. Click it (tap it on mobile) to show that whole row in full: every clamped cell of the row shows its complete value, and the rows below move down to make room. Click the button again, or press Escape while it has focus, to trim the row again. The button can also be reached with Tab and pressed with Enter or Space.
+
+A click anywhere else in the cell still selects or edits it as before. The expansion lasts while the table is open and is never written to the base file.
+
+To let the column wrap in full again:
 
 ```code-button
 ---

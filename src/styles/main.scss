@@ -29,17 +29,43 @@
 }
 
 /* A column set to a number of lines shows that many lines of each cell, with an ellipsis at the cut, unless the
-   cell is being edited. A cell of other content, such as a list or rendered markdown, is capped at the same number
-   of its own lines. A text box caps itself instead: since Obsidian 1.16 it has a smaller font and its own padding, so
-   a cap in the cell's lines cuts its last line. */
-.bases-table-container.mod-auto-row-height .bases-tbody .bases-td.mod-line-clamp:not(:focus-within) .bases-table-cell:not(:has(> .metadata-input-longtext)) {
+   cell is being edited or its row is expanded. The focus test is on the cell content, so a focused row toggle keeps
+   the clamp. A cell of other content, such as a list or rendered markdown, is capped at the same number of its own
+   lines. A text box caps itself instead: since Obsidian 1.16 it has a smaller font and its own padding, so a cap in
+   the cell lines cuts its last line. */
+.bases-table-container.mod-auto-row-height .bases-tbody .bases-td.mod-line-clamp:not(.mod-line-clamp-expanded) > .bases-table-cell:not(:focus-within):not(:has(> .metadata-input-longtext)) {
   max-height: calc(var(--bases-auto-row-height-cell-lines) * 1lh);
   overflow: hidden;
 }
 
-.bases-table-container.mod-auto-row-height .bases-tbody .bases-td.mod-line-clamp:not(:focus-within) .metadata-input-longtext {
+.bases-table-container.mod-auto-row-height .bases-tbody .bases-td.mod-line-clamp:not(.mod-line-clamp-expanded) > .bases-table-cell:not(:focus-within) .metadata-input-longtext {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--bases-auto-row-height-cell-lines);
   overflow: hidden;
+}
+
+/* A clamped cell that hides part of its content carries a button in its bottom corner, which expands its row to the
+   full content, and collapses it again. It sits outside the cell content, so a click on the cell still selects and
+   edits it as before. */
+.bases-table-container.mod-auto-row-height .bases-tbody .bases-td > .bases-auto-row-height-cell-toggle {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  z-index: 1;
+  height: auto;
+  padding: var(--size-2-1);
+  background-color: var(--background-primary);
+  color: var(--text-faint);
+  box-shadow: none;
+}
+
+.bases-table-container.mod-auto-row-height .bases-tbody .bases-td > .bases-auto-row-height-cell-toggle:hover,
+.bases-table-container.mod-auto-row-height .bases-tbody .bases-td > .bases-auto-row-height-cell-toggle:focus-visible {
+  color: var(--text-normal);
+}
+
+.bases-table-container.mod-auto-row-height .bases-tbody .bases-td > .bases-auto-row-height-cell-toggle .svg-icon {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
 }
