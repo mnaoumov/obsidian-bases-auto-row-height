@@ -25,6 +25,7 @@ import {
 } from 'obsidian';
 
 import type { CellLines } from './cell-lines.ts';
+import type { CellToggleState } from './cell-toggle.ts';
 import type { GroupRowTops } from './row-layout.ts';
 
 import {
@@ -35,6 +36,13 @@ import {
   parseCellLines,
   withCellLines
 } from './cell-lines.ts';
+import {
+  EXPANDED_CELL_CLASS,
+  getCellToggle,
+  hasCellToggle,
+  isCellCut,
+  syncCellToggle
+} from './cell-toggle.ts';
 import {
   adjustCellRect,
   computeRowTops,
@@ -60,14 +68,21 @@ interface AutoRowHeightComponentConstructorParams {
 }
 
 interface ViewState {
+  readonly clickHandler: (event_: MouseEvent) => void;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Every layout replaces the container height.
   containerHeight: number;
+  /**
+   * The expanded rows, by the path of the file each shows, with the columns whose cells were cut when the row was
+   * expanded, which keep a toggle to collapse it.
+   */
+  readonly expandedRows: Map<string, ReadonlySet<string>>;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The pending frame is set and cleared as resizes come in.
   frame: number;
   readonly headerMenuEvent: 'click' | 'contextmenu';
   readonly headerMenuHandler: (event_: MouseEvent) => void;
   readonly keydownHandler: (event_: KeyboardEvent) => void;
   readonly observedCells: Set<HTMLElement>;
+  readonly pointerdownHandler: (event_: PointerEvent) => void;
   readonly resizeObserver: ResizeObserver;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Every layout replaces the row offsets.
   tops: GroupRowTops[];
@@ -187,12 +202,38 @@ export class AutoRowHeightComponent extends ComponentEx {
       view.containerEl.win.cancelAnimationFrame(state.frame);
     }
     view.scrollEl.removeEventListener('keydown', state.keydownHandler, { capture: true });
+    view.scrollEl.removeEventListener('pointerdown', state.pointerdownHandler, { capture: true });
+    view.scrollEl.removeEventListener('click', state.clickHandler, { capture: true });
     view.theadEl.removeEventListener(state.headerMenuEvent, state.headerMenuHandler);
     view.containerEl.removeClass(AUTO_ROW_HEIGHT_CLASS);
     for (const row of [...view.rows, ...view.unusedRows]) {
       row.el.style.removeProperty(ROW_HEIGHT_VARIABLE);
-      markClampedCells(row, new Map());
+      markClampedCells(row, new Map(), false);
+      for (const cell of row.cells) {
+        syncCellToggle(cell.el, null);
+      }
     }
+  }
+
+  /**
+   * Reads which clamped columns of a row are expanded, forgetting an expansion that no clamped column is left in.
+   *
+   * @param state - The view's state.
+   * @param row - The row.
+   * @param cellLines - The view's clamped columns.
+   * @returns The expanded columns, or `null` when the row is collapsed.
+   */
+  private getExpandedProps(state: ViewState, row: BasesTableRow, cellLines: CellLines): null | ReadonlySet<string> {
+    const { path } = row.entry.file;
+    const expandedProps = state.expandedRows.get(path);
+    if (!expandedProps) {
+      return null;
+    }
+    if ([...expandedProps].some((property) => cellLines.has(property))) {
+      return expandedProps;
+    }
+    state.expandedRows.delete(path);
+    return null;
   }
 
   private getState(view: BasesTableView): ViewState {
@@ -208,13 +249,28 @@ export class AutoRowHeightComponent extends ComponentEx {
       // The core header cell opens its column menu on a right-click on desktop and on a tap on mobile.
       const headerMenuEvent = Platform.isMobile ? 'click' : 'contextmenu';
       view.theadEl.addEventListener(headerMenuEvent, headerMenuHandler);
+      // The core starts a cell selection, and focuses the cell, from a capturing `pointerdown` on the container,
+      // Unless the default is prevented. These listeners sit on the scroller above it, so they run first.
+      function pointerdownHandler(event_: PointerEvent): void {
+        if (getCellToggle(event_.target)) {
+          event_.preventDefault();
+        }
+      }
+      view.scrollEl.addEventListener('pointerdown', pointerdownHandler, { capture: true });
+      const clickHandler = (event_: MouseEvent): void => {
+        this.handleToggleClick(view, event_);
+      };
+      view.scrollEl.addEventListener('click', clickHandler, { capture: true });
       state = {
+        clickHandler,
         containerHeight: 0,
+        expandedRows: new Map(),
         frame: 0,
         headerMenuEvent,
         headerMenuHandler,
         keydownHandler,
         observedCells: new Set(),
+        pointerdownHandler,
         resizeObserver: new ResizeObserver((entries) => {
           this.handleCellResize(view, entries);
         }),
@@ -283,6 +339,11 @@ export class AutoRowHeightComponent extends ComponentEx {
   }
 
   private handleKeydown(view: BasesTableView, event_: KeyboardEvent): void {
+    const toggleEl = getCellToggle(event_.target);
+    if (toggleEl) {
+      this.handleToggleKeydown(view, toggleEl, event_);
+      return;
+    }
     const isDown = event_.key === 'PageDown';
     if ((!isDown && event_.key !== 'PageUp') || event_.defaultPrevented || event_.isComposing || event_.metaKey || event_.ctrlKey) {
       return;
@@ -315,6 +376,27 @@ export class AutoRowHeightComponent extends ComponentEx {
     });
   }
 
+  private handleToggleClick(view: BasesTableView, event_: MouseEvent): void {
+    const toggleEl = getCellToggle(event_.target);
+    if (!toggleEl) {
+      return;
+    }
+    event_.preventDefault();
+    event_.stopPropagation();
+    this.toggleRow(view, toggleEl);
+  }
+
+  private handleToggleKeydown(view: BasesTableView, toggleEl: HTMLElement, event_: KeyboardEvent): void {
+    const isExpanded = toggleEl.getAttribute('aria-expanded') === 'true';
+    const isToggleKey = event_.key === 'Enter' || event_.key === ' ' || (event_.key === 'Escape' && isExpanded);
+    if (!isToggleKey) {
+      return;
+    }
+    event_.preventDefault();
+    event_.stopPropagation();
+    this.toggleRow(view, toggleEl);
+  }
+
   private isAutoView(view: BasesTableView): boolean {
     const config = castTo<BasesViewConfig | undefined>(view.config);
     const data = castTo<BasesTableView['data'] | undefined>(view.data);
@@ -336,8 +418,9 @@ export class AutoRowHeightComponent extends ComponentEx {
     // Write every row's auto height, then read every height, then write the layout, so the browser lays out once.
     // A cell of a clamped column is marked first, so its row is measured at the clamped height.
     const cellLines = parseCellLines(view.config.get(CELL_LINES_KEY));
-    for (const row of view.rows) {
-      markClampedCells(row, cellLines);
+    const rowStates = view.rows.map((row) => ({ expandedProps: this.getExpandedProps(state, row, cellLines), row }));
+    for (const { expandedProps, row } of rowStates) {
+      markClampedCells(row, cellLines, expandedProps !== null);
     }
     for (const rows of groupRows) {
       for (const row of rows) {
@@ -345,6 +428,8 @@ export class AutoRowHeightComponent extends ComponentEx {
       }
     }
     const measuredGroups = groupRows.map((rows) => rows.map((row) => ({ height: row ? measureRow(row, minRowHeight) : minRowHeight, row })));
+    // Whether a clamped cell is cut is read in the same pass, and its toggle written with the layout.
+    const toggleStates = rowStates.map(({ expandedProps, row }) => row.cells.map((cell) => getToggleState(cell.el, cell.prop, cellLines, expandedProps)));
 
     const tops = measuredGroups.map((measuredRows) => computeRowTops(measuredRows.map(({ height }) => height)));
     let containerHeight = 0;
@@ -360,6 +445,11 @@ export class AutoRowHeightComponent extends ComponentEx {
       group.tableEl.style.top = `${String(containerHeight)}px`;
       group.tbodyEl.style.height = `${String(groupHeight)}px`;
       containerHeight += group.selfHeight + groupHeight + (groupIndex < measuredGroups.length - 1 ? groupGap : 0);
+    }
+    for (const [rowIndex, { row }] of rowStates.entries()) {
+      for (const [cellIndex, cell] of row.cells.entries()) {
+        syncCellToggle(cell.el, toggleStates[rowIndex]?.[cellIndex] ?? null);
+      }
     }
     state.tops = tops;
     state.containerHeight = containerHeight;
@@ -450,6 +540,28 @@ export class AutoRowHeightComponent extends ComponentEx {
     view.updateVirtualDisplay();
   }
 
+  /**
+   * Expands the row of a toggle, with every clamped cell of it, or collapses it again.
+   *
+   * @param view - The table view.
+   * @param toggleEl - The toggle used.
+   */
+  private toggleRow(view: BasesTableView, toggleEl: HTMLElement): void {
+    const row = view.rows.find((candidate) => candidate.el.contains(toggleEl));
+    if (!row) {
+      return;
+    }
+    // The toggle listeners live only while the view has its state.
+    const state = ensureNonNullable(this.viewStates.get(view));
+    const { path } = row.entry.file;
+    if (state.expandedRows.has(path)) {
+      state.expandedRows.delete(path);
+    } else {
+      state.expandedRows.set(path, new Set(row.cells.filter((cell) => hasCellToggle(cell.el)).map((cell) => cell.prop)));
+    }
+    view.updateVirtualDisplay();
+  }
+
   private unpatch(): void {
     if (!this.patchComponent) {
       return;
@@ -533,15 +645,26 @@ function formatLineCount(lines: number): string {
   return lines === 1 ? '1 line' : `${String(lines)} lines`;
 }
 
+function getToggleState(tdEl: HTMLElement, property: string, cellLines: CellLines, expandedProps: null | ReadonlySet<string>): CellToggleState {
+  if (!cellLines.has(property)) {
+    return null;
+  }
+  if (expandedProps) {
+    return expandedProps.has(property) ? 'expanded' : null;
+  }
+  return isCellCut(tdEl) ? 'collapsed' : null;
+}
+
 function isEditableTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
     || (target instanceof HTMLElement && target.isContentEditable);
 }
 
-function markClampedCells(row: BasesTableRow, cellLines: CellLines): void {
+function markClampedCells(row: BasesTableRow, cellLines: CellLines, isExpanded: boolean): void {
   for (const cell of row.cells) {
     const lines = cellLines.get(cell.prop);
     cell.el.toggleClass(LINE_CLAMP_CLASS, lines !== undefined);
+    cell.el.toggleClass(EXPANDED_CELL_CLASS, lines !== undefined && isExpanded);
     if (lines === undefined) {
       cell.el.style.removeProperty(CELL_LINES_VARIABLE);
     } else {

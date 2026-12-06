@@ -41,6 +41,7 @@ A copy of the vault ships with every release. You can access it via any of the f
 - **A table that still works like a table**: clicks, selection, the arrow keys, PageUp and PageDown and scrolling follow the real row heights. [01 Auto row height](<./demo-vault/01 Auto row height.md>)
 - **Late content followed**: a row grows when an image or other content in it renders after the table.
 - **Cell height per column**: a column can wrap in full or stop at 1, 2, 3 or 5 lines with an ellipsis, chosen from **Cell height** in its header menu and saved per view as `cellLines`. [03 Cell height](<./demo-vault/03 Cell height.md>)
+- **Expand a trimmed row**: a clamped cell that hides part of its value shows a small expand button in its corner, which shows the whole row in full until a second click, or Escape, trims it again. The expansion lasts for the session and is never saved. [03 Cell height](<./demo-vault/03 Cell height.md>)
 - **No lock-in**: without the plugin, Obsidian reads `rowHeight: auto` as Short and ignores `cellLines`, so the base stays valid.
 - **Every setting**, by the key it is stored under, including the `maxRows` cap for large tables. [02 Settings](<./demo-vault/02 Settings.md>)
 

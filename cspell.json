@@ -50,6 +50,7 @@
     "obsidianmd",
     "onload",
     "onunload",
+    "pointerdown",
     "postcss",
     "preact",
     "rescanning",

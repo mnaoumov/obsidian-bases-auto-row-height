@@ -17,11 +17,14 @@ import {
 interface CellLinesState {
   readonly cellLines: unknown;
   readonly cutTextCount: number;
+  readonly expandedToggleCount: number;
   readonly hasAutoClass: boolean;
+  readonly isEditing: boolean;
   readonly maxSummaryLines: number;
   readonly maxTitleLines: number;
   readonly overlapCount: number;
   readonly renderedRowCount: number;
+  readonly toggleCount: number;
 }
 
 interface TableViewController {
@@ -38,7 +41,7 @@ const NOTE_COUNT = 6;
 const POLL_TIMEOUT_IN_MILLISECONDS = 20_000;
 
 describe('cell lines', () => {
-  it('clamps a column to its line count, wraps the others in full, and changes the count from the column menu', async () => {
+  it('clamps a column to its line count, expands a cut row from its toggle, wraps the others in full, and changes the count from the column menu', async () => {
     const vaultPath = getTemporaryVault().path;
 
     async function waitForTable(step: string, isReady: (state: CellLinesState) => boolean): Promise<CellLinesState> {
@@ -99,6 +102,22 @@ describe('cell lines', () => {
       expect(clamped.maxSummaryLines).toBe(2);
       expect(clamped.cutTextCount).toBe(0);
       expect(clamped.overlapCount).toBe(0);
+      // Every summary is cut, so every row shows an expand toggle.
+      expect(clamped.toggleCount).toBe(NOTE_COUNT);
+      expect(clamped.expandedToggleCount).toBe(0);
+
+      // The toggle of the first row shows its whole summary, and moves the rows below without overlaps.
+      await clickFirstToggle(vaultPath);
+      const expanded = await waitForTable('the first row expanded', (state) => state.expandedToggleCount === 1 && state.maxSummaryLines > 2);
+      expect(expanded.toggleCount).toBe(NOTE_COUNT);
+      expect(expanded.overlapCount).toBe(0);
+      expect(expanded.isEditing).toBe(false);
+
+      // A second click collapses it again.
+      await clickFirstToggle(vaultPath);
+      const collapsed = await waitForTable('the first row collapsed', (state) => state.expandedToggleCount === 0 && state.maxSummaryLines === 2);
+      expect(collapsed.toggleCount).toBe(NOTE_COUNT);
+      expect(collapsed.overlapCount).toBe(0);
 
       // The column menu of the title header offers the line counts; one line clamps the title too.
       await chooseCellHeight(vaultPath, 'note.title', '1 line');
@@ -157,6 +176,22 @@ async function chooseCellHeight(vaultPath: string, property: string, title: stri
   });
 }
 
+async function clickFirstToggle(vaultPath: string): Promise<void> {
+  await evalInObsidian({
+    async callback({ app, lib: { clickElement } }): Promise<void> {
+      // eslint-disable-next-line no-restricted-syntax -- A closure runs inside Obsidian, where no cast helper can be imported, and the leaf's `View` shares no members with the Bases view it holds.
+      const view = (app.workspace.getMostRecentLeaf()?.view as unknown as TableViewHost).controller.view;
+      const firstRow = [...view.rows].sort((a, b) => Number.parseFloat(a.el.style.top) - Number.parseFloat(b.el.style.top))[0];
+      const toggleEl = firstRow?.el.querySelector<HTMLElement>(':scope .bases-auto-row-height-cell-toggle');
+      if (!toggleEl) {
+        throw new Error('No toggle in the first row.');
+      }
+      await clickElement({ element: toggleEl });
+    },
+    vaultPath
+  });
+}
+
 /**
  * Reads how many lines the title and summary cells show in the table of the most recent leaf.
  *
@@ -169,7 +204,18 @@ function readCellLinesState({ app }: CommonArguments): CellLinesState {
   const view = (app.workspace.getMostRecentLeaf()?.view as unknown as Partial<TableViewHost> | undefined)?.controller?.view;
   const containerEl = view?.containerEl;
   if (!view || !containerEl?.isConnected) {
-    return { cellLines: undefined, cutTextCount: 0, hasAutoClass: false, maxSummaryLines: 0, maxTitleLines: 0, overlapCount: 0, renderedRowCount: 0 };
+    return {
+      cellLines: undefined,
+      cutTextCount: 0,
+      expandedToggleCount: 0,
+      hasAutoClass: false,
+      isEditing: false,
+      maxSummaryLines: 0,
+      maxTitleLines: 0,
+      overlapCount: 0,
+      renderedRowCount: 0,
+      toggleCount: 0
+    };
   }
 
   let cutTextCount = 0;
@@ -200,15 +246,20 @@ function readCellLinesState({ app }: CommonArguments): CellLinesState {
       overlapCount++;
     }
   }
+  const toggleEls = [...containerEl.querySelectorAll<HTMLElement>(':scope .bases-auto-row-height-cell-toggle')];
+  const { activeElement } = containerEl.doc;
   const maxSummaryLines = countLines('note.summary');
   const maxTitleLines = countLines('note.title');
   return {
     cellLines: view.config.get('cellLines') ?? undefined,
     cutTextCount,
+    expandedToggleCount: toggleEls.filter((el) => el.getAttribute('aria-expanded') === 'true').length,
     hasAutoClass: containerEl.hasClass('mod-auto-row-height'),
+    isEditing: activeElement instanceof HTMLElement && (activeElement.isContentEditable || activeElement.matches('input, textarea')),
     maxSummaryLines,
     maxTitleLines,
     overlapCount,
-    renderedRowCount: rows.length
+    renderedRowCount: rows.length,
+    toggleCount: toggleEls.length
   };
 }
