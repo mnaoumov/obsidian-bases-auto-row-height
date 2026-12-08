@@ -28,6 +28,10 @@ The screenshot AVD must run an Obsidian at or above `minAppVersion`. On 1.13.6 t
 
 **Released:** 0.1.0, the first release (2026-11-08), then 1.0.0 (2026-11-09); `CHANGELOG.md` lists every later one. **Listed** in the community directory since 2026-11-24: <https://community.obsidian.md/plugins/bases-auto-row-height>, with the four screenshots uploaded and the demo-vault release asset overridden on its review page.
 
+## The documentation site is the demo vault
+
+`https://mnaoumov.dev/obsidian-bases-auto-row-height/` is built from `demo-vault/` by `npm run docs:build` (`buildPluginDocsSite` from `@mnaoumov/obsidian-dev-toolkit/docs-site/plugin-docs-site`, configured in `scripts/docs-site-config.ts`), and deployed by `.github/workflows/build-pages.yml` on each release or a dispatch on `main`. A numbered vault-root note becomes `guides/<slug>/` with its number dropped (`01 Auto row height.md` is `guides/auto-row-height/`), `00 Start.md` is the home page, and other notes are pages under `vault/`. Renaming a numbered note therefore moves its URL, which the README links to. The generated pages under `docs/src/content/docs/` are gitignored.
+
 ## Design
 
 ### Why CSS cannot do it
