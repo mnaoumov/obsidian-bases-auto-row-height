@@ -4,46 +4,64 @@
 
 Adds an Auto row height to Bases table views, so each row grows to fit its content like a Markdown table.
 
-A Bases table gives every row one fixed height: Short cuts long values off mid-sentence, and Tall wastes space on every short row. **Auto** sizes each row to its tallest cell and wraps long text, while the table keeps working like a table: clicks, selection, the arrow keys and PageUp and PageDown land on the row you see.
+<!-- markdownlint-disable MD033 -->
+
+<a href="https://github.com/mnaoumov/obsidian-bases-auto-row-height/blob/HEAD/images/films/auto-rows.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/mnaoumov/obsidian-bases-auto-row-height/HEAD/images/films/auto-rows.png"><img src="images/films/auto-rows.gif" alt="A Bases table on Short cuts every long summary off; switched to Auto, each row grows to its content, the summary column then stops at two lines, and a trimmed row expands in place" width="600"></picture></a>
+
+<!-- markdownlint-enable MD033 -->
+
+- **Auto** row height for every Bases table view: each row as tall as its tallest cell, long text wrapped.
+- A table that still works like a table: clicks, selection, the arrow keys, PageUp and PageDown land on the row you see.
+- Cell height per column: wrap in full, or stop at 1, 2, 3 or 5 lines, with a button that expands a trimmed row.
+- A command to toggle Auto, so a hotkey flips the active table without the view options.
+- No lock-in: without the plugin, Obsidian reads `rowHeight: auto` as Short, so the base stays valid.
+
+## Quick start
+
+1. Install the plugin from [the official Community Plugins repository](https://community.obsidian.md/plugins/bases-auto-row-height) and enable it.
+2. Open a base with a table view, open the view options and set **Row height** to **Auto**.
+3. Optionally, open a column's header menu and pick a line count under **Cell height**.
+
+The documentation is an interactive demo vault, with buttons that show each feature for real. You can open it by:
+
+1. [Browsing it online](https://mnaoumov.dev/obsidian-bases-auto-row-height/), with nothing installed.
+2. Running the `Bases Auto Row Height: Open demo vault` command, on desktop.
+3. Downloading `bases-auto-row-height-demo-vault.zip` from the [Releases](https://github.com/mnaoumov/obsidian-bases-auto-row-height/releases).
+
+## Feature tour
+
+### Auto row height
+
+A Bases table gives every row one fixed height: Short cuts long values off mid-sentence, and Tall wastes space on every short row. **Auto** sizes each row to its tallest cell and wraps long text, and it is saved per view as `rowHeight: auto`. The table keeps working like a table: clicks, selection, the arrow keys, PageUp and PageDown and scrolling follow the real row heights, and a row grows again when an image or other content in it renders after the table.
 
 <!-- markdownlint-disable MD033 -->
 
 <a href="https://github.com/mnaoumov/obsidian-bases-auto-row-height/blob/HEAD/images/screenshots/screenshot-desktop-1.png"><img src="images/screenshots/screenshot-desktop-1.png" alt="Auto: every row is as tall as its content" width="600"></a>
 
-<details>
-<summary>More screenshots</summary>
-
-<div>
-<a href="https://github.com/mnaoumov/obsidian-bases-auto-row-height/blob/HEAD/images/screenshots/screenshot-desktop-2.png"><img src="images/screenshots/screenshot-desktop-2.png" alt="Without Auto: one fixed height cuts long text off" width="600"></a>
-<a href="https://github.com/mnaoumov/obsidian-bases-auto-row-height/blob/HEAD/images/screenshots/screenshot-mobile-1.png"><img src="images/screenshots/screenshot-mobile-1.png" alt="Auto: every row is as tall as its content" width="270"></a>
-<a href="https://github.com/mnaoumov/obsidian-bases-auto-row-height/blob/HEAD/images/screenshots/screenshot-mobile-2.png"><img src="images/screenshots/screenshot-mobile-2.png" alt="Without Auto: one fixed height cuts long text off" width="270"></a>
-</div>
-
-</details>
-
 <!-- markdownlint-enable MD033 -->
-## Demo vault
 
-**The documentation is a demo vault.** Every feature has a note that explains what it does and why you would want it, with a button you can press to watch it happen.
+More: [Auto row height](https://mnaoumov.dev/obsidian-bases-auto-row-height/guides/auto-row-height/)
 
-**[Start reading here](<./demo-vault/00 Start.md>)** — it is plain markdown, so it works on `GitHub` with nothing installed.
+### Cell height per column
 
-A copy of the vault ships with every release. You can access it via any of the following:
+A column can wrap in full or stop at 1, 2, 3 or 5 lines with an ellipsis, chosen from **Cell height** in its header menu and saved per view as `cellLines`. A cell that hides part of its value shows a small expand button in its corner, which shows the whole row until a second click, or Escape, trims it again. The expansion lasts for the session and is never saved.
 
-1. Running the `Bases Auto Row Height: Open demo vault` command, on desktop. The command is not available on mobile, so use the next option there.
-2. Downloading `bases-auto-row-height-demo-vault.zip` from the [Releases](https://github.com/mnaoumov/obsidian-bases-auto-row-height/releases). It unzips into a single `bases-auto-row-height-demo-vault-<version>` folder.
-3. Browsing its source in [`demo-vault/`](./demo-vault/README.md) in this repository.
+More: [Cell height](https://mnaoumov.dev/obsidian-bases-auto-row-height/guides/cell-height/)
 
-## What it does
+### Large tables
 
-- **Auto row height** for every Bases table view, saved per view as `rowHeight: auto`. [01 Auto row height](<./demo-vault/01 Auto row height.md>)
-- **A command to toggle Auto**: `Bases Auto Row Height: Toggle Auto row height` switches the active table view between Auto and the row height it had before, so a hotkey can flip it without the view options. [01 Auto row height](<./demo-vault/01 Auto row height.md>)
-- **A table that still works like a table**: clicks, selection, the arrow keys, PageUp and PageDown and scrolling follow the real row heights. [01 Auto row height](<./demo-vault/01 Auto row height.md>)
-- **Late content followed**: a row grows when an image or other content in it renders after the table.
-- **Cell height per column**: a column can wrap in full or stop at 1, 2, 3 or 5 lines with an ellipsis, chosen from **Cell height** in its header menu and saved per view as `cellLines`. [03 Cell height](<./demo-vault/03 Cell height.md>)
-- **Expand a trimmed row**: a clamped cell that hides part of its value shows a small expand button in its corner, which shows the whole row in full until a second click, or Escape, trims it again. The expansion lasts for the session and is never saved. [03 Cell height](<./demo-vault/03 Cell height.md>)
-- **No lock-in**: without the plugin, Obsidian reads `rowHeight: auto` as Short and ignores `cellLines`, so the base stays valid.
-- **Every setting**, by the key it is stored under, including the `maxRows` cap for large tables. [02 Settings](<./demo-vault/02 Settings.md>)
+A table with more rows than the `maxRows` setting (500 by default) keeps the native layout, because an Auto table lays out every row on every redraw.
+
+More: [Settings](https://mnaoumov.dev/obsidian-bases-auto-row-height/guides/settings/)
+
+## Documentation
+
+- [Documentation](https://mnaoumov.dev/obsidian-bases-auto-row-height/): the demo vault as a website, one guide per feature.
+- [Settings](https://mnaoumov.dev/obsidian-bases-auto-row-height/guides/settings/): every setting, by the key it is stored under.
+- [Debugging](https://mnaoumov.dev/obsidian-lib/guides/debugging/): debug messages for this plugin (id: `bases-auto-row-height`) are hidden by default.
+- [Changelog](https://github.com/mnaoumov/obsidian-bases-auto-row-height/blob/HEAD/CHANGELOG.md)
+- [Contributing](https://github.com/mnaoumov/obsidian-bases-auto-row-height/blob/HEAD/CONTRIBUTING.md)
+- [Beta versions](https://github.com/mnaoumov/obsidian-bases-auto-row-height/releases): install the latest beta with [BRAT](https://community.obsidian.md/plugins/obsidian42-brat), by clicking [Install via BRAT](https://intradeus.github.io/http-protocol-redirector?r=obsidian://brat?plugin=https://github.com/mnaoumov/obsidian-bases-auto-row-height).
 
 ## See also
 
@@ -58,32 +76,6 @@ A copy of the vault ships with every release. You can access it via any of the f
 | [`Nebula Focus`](https://community.obsidian.md/plugins/nebula-focus) | a workspace restyle for Markdown and Bases; compact tables with a content row height; colored tags; inline editing | Covers part of: its row height comes with a whole workspace restyle; this plugin only adds Auto to the core table view and changes nothing else |
 
 Last searched for similar plugins on 2026-11-24.
-
-## Installation
-
-The plugin is available in [the official Community Plugins repository](https://community.obsidian.md/plugins/bases-auto-row-height).
-
-### Beta versions
-
-To install the latest beta release of this plugin (regardless if it is available in [the official Community Plugins repository](https://community.obsidian.md) or not), follow these steps:
-
-1. Ensure you have the [BRAT plugin](https://community.obsidian.md/plugins/obsidian42-brat) installed and enabled.
-2. Click [Install via BRAT](https://intradeus.github.io/http-protocol-redirector?r=obsidian://brat?plugin=https://github.com/mnaoumov/obsidian-bases-auto-row-height).
-3. An Obsidian pop-up window should appear. In the window, click the `Add plugin` button once and wait a few seconds for the plugin to install.
-
-## Debugging
-
-By default, debug messages for this plugin (id: `bases-auto-row-height`) are hidden.
-
-If you need to enable them, refer to the [documentation](https://mnaoumov.dev/obsidian-lib/guides/debugging/).
-
-## Changelog
-
-All notable changes to this project will be documented in the [CHANGELOG](./CHANGELOG.md).
-
-## Contributing
-
-Contributions are welcome — see [CONTRIBUTING](./CONTRIBUTING.md) to get set up.
 
 ## Support
 
