@@ -50,6 +50,13 @@
       "manualCheck": "Remove the override when sdl declares an eslint-plugin-n of 17.22 or later. Re-run npm audit and lint.",
       "section": "overrides",
       "why": "Scoped override: forces eslint-plugin-n ^17.24.0 under @microsoft/eslint-plugin-sdl only, to clear GHSA-g3hv-75wg-m249 (minimatch ReDoS, >=7.0.0 <11.0.1). sdl 1.1.0 (its latest, reached through obsidian-dev-toolkit -> eslint-plugin-obsidianmd) pins eslint-plugin-n 17.10.3, which depends on minimatch 9. eslint-plugin-n 17.24.0 is the same major and depends on no minimatch at all. Dev-only: lint tooling, never shipped in main.js. Mirrors the same override in obsidian-file-bundles."
+    },
+    "css-what": {
+      "check": "node -e \"const fs=require('node:fs');for(const p of ['svgo','cheerio-select'])console.log(JSON.parse(fs.readFileSync('node_modules/'+p+'/package.json','utf8')).dependencies['css-what'])\"",
+      "expect": "^7.0.0\n^6.1.0",
+      "manualCheck": "Remove the override when svgo and cheerio-select both declare css-what ^8.1.0 or later. Re-run npm audit, docs:build and the integration suites.",
+      "section": "overrides",
+      "why": "Clears GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff (css-what <8.1.0, patched in 8.1.0). Reached only through dev tooling: astro -> svgo (and its css-select), which declare css-what ^7.0.0, and obsidian-integration-testing -> webdriverio -> cheerio -> cheerio-select (and its css-select 5), which declare css-what ^6.1.0. No direct bump gets there. 8.x is ESM-only, which the CommonJS css-select 5 loads through require(esm) on current Node. NEVER take the npm audit fix --force remedy: it downgrades astro and obsidian-integration-testing."
     }
   }
 }
