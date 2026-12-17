@@ -57,6 +57,27 @@
       "manualCheck": "Remove the override when svgo and cheerio-select both declare css-what ^8.1.0 or later. Re-run npm audit, docs:build and the integration suites.",
       "section": "overrides",
       "why": "Clears GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff (css-what <8.1.0, patched in 8.1.0). Reached only through dev tooling: astro -> svgo (and its css-select), which declare css-what ^7.0.0, and obsidian-integration-testing -> webdriverio -> cheerio -> cheerio-select (and its css-select 5), which declare css-what ^6.1.0. No direct bump gets there. 8.x is ESM-only, which the CommonJS css-select 5 loads through require(esm) on current Node. NEVER take the npm audit fix --force remedy: it downgrades astro and obsidian-integration-testing."
+    },
+    "@mnaoumov/obsidian-lib": {
+      "section": "devDependencies",
+      "why": "Held at ~13.2.0 rather than a caret, so update-npm-deps.ps1 does not float it to 14: @mnaoumov/obsidian-dev-toolkit (16.2.0, its latest on 2026-12-17) peer-requires obsidian-lib up to ^13.0.0, and npm refuses the tree with lib 14 in it. This plugin needs nothing from 14.",
+      "check": "node -e \"const fs=require('node:fs');process.stdout.write(JSON.parse(fs.readFileSync('node_modules/@mnaoumov/obsidian-dev-toolkit/package.json','utf8')).peerDependencies['@mnaoumov/obsidian-lib'])\"",
+      "expect": "^6.0.0 || ^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0 || ^11.0.0 || ^12.0.0 || ^13.0.0",
+      "manualCheck": "When obsidian-dev-toolkit peer-accepts ^14.0.0, put the range back to a caret, let the sweep float it, and delete this entry."
+    },
+    "obsidian-integration-testing": {
+      "section": "devDependencies",
+      "why": "Held at ~18.4.0 rather than a caret, so update-npm-deps.ps1 does not float it to 19: obsidian-lib 13.2.0, held above, peer-requires obsidian-integration-testing ^18.1.0, and npm refuses 19 beside it. 18.4.0 is the floor for lib.useVaultConfig.",
+      "check": "node -e \"const fs=require('node:fs');process.stdout.write(JSON.parse(fs.readFileSync('node_modules/@mnaoumov/obsidian-lib/package.json','utf8')).peerDependencies['obsidian-integration-testing'])\"",
+      "expect": "^18.1.0",
+      "manualCheck": "Lift together with the obsidian-lib hold: obsidian-lib 14 admits obsidian-integration-testing 19."
+    },
+    "sass-embedded": {
+      "section": "devDependencies",
+      "why": "Held at ~1.109.0 rather than a caret, so update-npm-deps.ps1 does not float it to 2: vite 8 (reached through astro, vitest and @mnaoumov/obsidian-dev-toolkit) declares the optional peer sass-embedded ^1.70.0, and npm refuses the tree with 2.x in it (2026-12-17).",
+      "check": "node -e \"const fs=require('node:fs');process.stdout.write(JSON.parse(fs.readFileSync('node_modules/vite/package.json','utf8')).peerDependencies['sass-embedded'])\"",
+      "expect": "^1.70.0",
+      "manualCheck": "When vite's peer range admits sass-embedded 2, put the range back to a caret, let the sweep float it, and delete this entry."
     }
   }
 }
