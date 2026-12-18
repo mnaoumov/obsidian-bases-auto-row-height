@@ -24,6 +24,7 @@ export class Plugin extends PluginBase {
 
     this.addChild(
       new PluginSettingsTabComponent({
+        gitHubRepo: 'mnaoumov/obsidian-bases-auto-row-height',
         plugin: this,
         pluginSettingsTab: new PluginSettingsTab({
           plugin: this,
