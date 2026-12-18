@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 1.2.0
+
+This release has 3 new features and 2 documentation changes. 9 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **settings:** choose which table views get Auto row height by default
+- **settings:** link the update notice straight to the repository changelog
+- expand a trimmed row from a toggle on its cut cell
+
+### Documentation
+
+- rewrite the README to the four-audience skeleton with the hero film
+- build the documentation site from the demo vault
+
 ## 1.1.0
 
 This release has 2 new features, 4 fixes and 10 documentation changes. 4 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
