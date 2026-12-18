@@ -24,10 +24,15 @@ import {
   Platform
 } from 'obsidian';
 
+import type { AutoRowHeightScope } from './auto-row-height-scope.ts';
 import type { CellLines } from './cell-lines.ts';
 import type { CellToggleState } from './cell-toggle.ts';
 import type { GroupRowTops } from './row-layout.ts';
 
+import {
+  AUTO_ROW_HEIGHT,
+  isAutoRowHeight
+} from './auto-row-height-scope.ts';
 import {
   CELL_LINE_CHOICES,
   CELL_LINES_KEY,
@@ -55,6 +60,11 @@ import { getVisibleHeight } from './visible-height.ts';
  * What the component reads from the plugin's settings.
  */
 export interface AutoRowHeightSettings {
+  /**
+   * Which table views are laid out by content.
+   */
+  readonly autoRowHeightScope: AutoRowHeightScope;
+
   /**
    * The most rows a table may have and still be laid out by content. A larger table keeps the native
    * fixed-height rows, because every row of an auto table is rendered.
@@ -87,11 +97,6 @@ interface ViewState {
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Every layout replaces the row offsets.
   tops: GroupRowTops[];
 }
-
-/**
- * The `rowHeight` value that turns the layout on.
- */
-export const AUTO_ROW_HEIGHT = 'auto';
 
 /**
  * The class an auto table's container carries.
@@ -132,7 +137,8 @@ const WRAP_IN_FULL_LABEL = 'Wrap in full';
  * (scroll-into-view, hit-testing, the active-cell and selection overlays, PageUp and PageDown) is corrected
  * from those offsets.
  *
- * The fixed height of the Short option stays the minimum. A table with more rows than the setting allows
+ * The fixed height of the view's own Row height stays the minimum: Short for a view on Auto. Which views are laid
+ * out this way is the `autoRowHeightScope` setting. A table with more rows than the setting allows
  * keeps the native layout. A base file that says `rowHeight: auto` still opens without the plugin: the view
  * reads any unknown value as Short.
  */
@@ -400,11 +406,12 @@ export class AutoRowHeightComponent extends ComponentEx {
   private isAutoView(view: BasesTableView): boolean {
     const config = castTo<BasesViewConfig | undefined>(view.config);
     const data = castTo<BasesTableView['data'] | undefined>(view.data);
-    if (!config || !data || config.get(ROW_HEIGHT_KEY) !== AUTO_ROW_HEIGHT) {
+    const settings = this.getSettings();
+    if (!config || !data || !isAutoRowHeight(settings.autoRowHeightScope, config.get(ROW_HEIGHT_KEY))) {
       return false;
     }
     const rowCount = data.groupedData.reduce((sum, group) => sum + group.entries.length, 0);
-    return rowCount <= this.getSettings().maxRows;
+    return rowCount <= settings.maxRows;
   }
 
   private layOut(view: BasesTableView, state: ViewState): number {

@@ -327,7 +327,7 @@ function setUp(): void {
       on: internalPluginEvents.on.bind(internalPluginEvents)
     }
   });
-  const settings = { maxRows: 500 };
+  const settings: AutoRowHeightSettings = { autoRowHeightScope: 'autoOnly', maxRows: 500 };
   fixture = {
     app,
     basesCorePlugin,
@@ -451,7 +451,7 @@ describe('AutoRowHeightComponent', () => {
     expect(short.rows).toHaveLength(NATIVE_RENDERED_ROWS);
     expect(short.containerEl.hasClass(AUTO_ROW_HEIGHT_CLASS)).toBe(false);
 
-    fixture.settings = { maxRows: 2 };
+    fixture.settings = { ...fixture.settings, maxRows: 2 };
     const capped = createView([{ entries: makeEntries(40, 40, 40) }]);
     capped.updateVirtualDisplay();
     expect(capped.rows).toHaveLength(NATIVE_RENDERED_ROWS);
@@ -460,6 +460,35 @@ describe('AutoRowHeightComponent', () => {
     empty.data = undefined;
     empty.updateVirtualDisplay();
     expect(empty.updateCount).toBe(0);
+  });
+
+  it('also lays out a view on Short, stored as no value, in the autoOrShort scope, but not a taller one', () => {
+    fixture.component.load();
+    fixture.settings = { ...fixture.settings, autoRowHeightScope: 'autoOrShort' };
+    const short = createView([{ entries: makeEntries(10, 70) }], '');
+    short.updateVirtualDisplay();
+    expect(short.containerEl.hasClass(AUTO_ROW_HEIGHT_CLASS)).toBe(true);
+    expect(rowLayout(short)).toStrictEqual(['Note 0@0px:30px', 'Note 1@30px:70px']);
+
+    const medium = createView([{ entries: makeEntries(40, 40, 40) }], 'medium');
+    medium.updateVirtualDisplay();
+    expect(medium.rows).toHaveLength(NATIVE_RENDERED_ROWS);
+    expect(medium.containerEl.hasClass(AUTO_ROW_HEIGHT_CLASS)).toBe(false);
+  });
+
+  it('lays out every table view in the allTables scope, with the row height of the view as the least height, and still keeps the row cap', () => {
+    fixture.component.load();
+    fixture.settings = { ...fixture.settings, autoRowHeightScope: 'allTables' };
+    // Medium doubles the 30px Short height, so the 40px row keeps 60px and only the 90px row grows.
+    const medium = createView([{ entries: makeEntries(40, 90) }], 'medium');
+    medium.updateVirtualDisplay();
+    expect(medium.containerEl.hasClass(AUTO_ROW_HEIGHT_CLASS)).toBe(true);
+    expect(rowLayout(medium)).toStrictEqual(['Note 0@0px:60px', 'Note 1@60px:90px']);
+
+    fixture.settings = { ...fixture.settings, maxRows: 1 };
+    const capped = createView([{ entries: makeEntries(40, 40, 40) }], 'medium');
+    capped.updateVirtualDisplay();
+    expect(capped.containerEl.hasClass(AUTO_ROW_HEIGHT_CLASS)).toBe(false);
   });
 
   it('records and restores the scroll against the laid-out height, not the fixed-height one', () => {

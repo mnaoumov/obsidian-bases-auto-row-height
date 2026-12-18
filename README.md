@@ -10,7 +10,7 @@ Adds an Auto row height to Bases table views, so each row grows to fit its conte
 
 <!-- markdownlint-enable MD033 -->
 
-- **Auto** row height for every Bases table view: each row as tall as its tallest cell, long text wrapped.
+- **Auto** row height for every Bases table view: each row as tall as its tallest cell, long text wrapped, per view or by default.
 - A table that still works like a table: clicks, selection, the arrow keys, PageUp and PageDown land on the row you see.
 - Cell height per column: wrap in full, or stop at 1, 2, 3 or 5 lines, with a button that expands a trimmed row.
 - A command to toggle Auto, so a hotkey flips the active table without the view options.
@@ -47,6 +47,12 @@ More: [Auto row height](https://mnaoumov.dev/obsidian-bases-auto-row-height/guid
 A column can wrap in full or stop at 1, 2, 3 or 5 lines with an ellipsis, chosen from **Cell height** in its header menu and saved per view as `cellLines`. A cell that hides part of its value shows a small expand button in its corner, which shows the whole row until a second click, or Escape, trims it again. The expansion lasts for the session and is never saved.
 
 More: [Cell height](https://mnaoumov.dev/obsidian-bases-auto-row-height/guides/cell-height/)
+
+### Auto by default
+
+The **Auto row height for** setting makes Auto the default: **Views set to Auto or Short** also fits every view on Short, which Obsidian saves as no row height at all, and **Every table view, at least its row height** fits every table view, each row at least as tall as the view's own Short, Medium, Tall or Extra tall height.
+
+More: [Settings](https://mnaoumov.dev/obsidian-bases-auto-row-height/guides/settings/)
 
 ### Large tables
 
