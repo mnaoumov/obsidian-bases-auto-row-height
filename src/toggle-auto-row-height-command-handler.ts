@@ -10,10 +10,8 @@ import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 import { ensureNonNullable } from '@mnaoumov/typescript-lib/type-guards';
 import { ViewType } from '@obsidian-typings/obsidian-public-latest/implementations';
 
-import {
-  AUTO_ROW_HEIGHT,
-  ROW_HEIGHT_KEY
-} from './auto-row-height/auto-row-height-component.ts';
+import { ROW_HEIGHT_KEY } from './auto-row-height/auto-row-height-component.ts';
+import { AUTO_ROW_HEIGHT } from './auto-row-height/auto-row-height-scope.ts';
 
 interface ActiveTableView {
   readonly config: BasesViewConfig;

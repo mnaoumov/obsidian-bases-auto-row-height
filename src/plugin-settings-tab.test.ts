@@ -39,10 +39,10 @@ async function createTab(): Promise<PluginSettingsTab> {
 }
 
 describe('PluginSettingsTab', () => {
-  it('declares the row cap as a number of at least 1, bound to maxRows', async () => {
+  it('declares the scope as a dropdown bound to autoRowHeightScope, and the row cap as a number of at least 1, bound to maxRows', async () => {
     const tab = await createTab();
     const definitions = tab.getSettingDefinitions().flatMap((definition) => 'items' in definition ? definition.items ?? [] : [definition]);
-    expect(definitions.map((definition) => 'name' in definition ? definition.name : '')).toStrictEqual(['Maximum rows']);
+    expect(definitions.map((definition) => 'name' in definition ? definition.name : '')).toStrictEqual(['Auto row height for', 'Maximum rows']);
 
     const bindSpy = vi.spyOn(tab, 'bind');
     for (const definition of definitions) {
@@ -50,7 +50,10 @@ describe('PluginSettingsTab', () => {
         definition.render(new SettingEx(tab.containerEl), castTo<SettingGroup>(null));
       }
     }
-    expect(bindSpy.mock.calls.map(([params]) => params.propertyName)).toStrictEqual(['maxRows']);
+    expect(bindSpy.mock.calls.map(([params]) => params.propertyName)).toStrictEqual(['autoRowHeightScope', 'maxRows']);
+    const selectEl = tab.containerEl.querySelector('select');
+    expect([...(selectEl?.options ?? [])].map((option) => option.value)).toStrictEqual(['autoOnly', 'autoOrShort', 'allTables']);
+    expect(selectEl?.value).toBe('autoOnly');
     const inputEl = tab.containerEl.querySelector('input');
     expect(inputEl?.type).toBe('number');
     expect(inputEl?.min).toBe('1');

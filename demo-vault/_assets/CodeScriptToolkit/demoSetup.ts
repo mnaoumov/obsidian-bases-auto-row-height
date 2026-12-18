@@ -23,6 +23,10 @@ const TOGGLE_COMMAND_ID = `${PLUGIN_ID}:toggle-auto-row-height`;
 
 const DEFAULT_MAX_ROWS = 500;
 
+type AutoRowHeightScope = 'allTables' | 'autoOnly' | 'autoOrShort';
+
+const DEFAULT_AUTO_ROW_HEIGHT_SCOPE: AutoRowHeightScope = 'autoOnly';
+
 const ROW_HEIGHT_LINE_REG_EXP = /^(?<indent>\s*)rowHeight:.*$/mu;
 
 /**
@@ -40,6 +44,17 @@ export async function openSampleBase(app: App): Promise<void> {
 }
 
 /**
+ * Puts `autoRowHeightScope` back to the value a fresh install starts with, and the sample table back on Auto.
+ *
+ * Manual equivalent: pick **Views set to Auto** in **Auto row height for**, then set the sample table's **Row
+ * height** back to **Auto**.
+ */
+export async function resetAutoRowHeightScope(app: App): Promise<void> {
+  await setAutoRowHeightScope(app, DEFAULT_AUTO_ROW_HEIGHT_SCOPE);
+  await setRowHeight(app, 'auto');
+}
+
+/**
  * Puts `maxRows` back to the value a fresh install starts with, so exploring the settings note leaves the
  * vault as you found it.
  *
@@ -47,6 +62,19 @@ export async function openSampleBase(app: App): Promise<void> {
  */
 export async function resetMaxRows(app: App): Promise<void> {
   await setMaxRows(app, DEFAULT_MAX_ROWS);
+}
+
+/**
+ * Sets which table views fit their rows to their content. Like `setMaxRows`, the change applies live.
+ *
+ * Manual equivalent: pick a choice in **Auto row height for** in **Settings -> Community plugins -> `Bases Auto
+ * Row Height`**.
+ *
+ * @param autoRowHeightScope - `autoOnly`, `autoOrShort` or `allTables`.
+ */
+export async function setAutoRowHeightScope(app: App, autoRowHeightScope: AutoRowHeightScope): Promise<void> {
+  await configureCommunityPlugin({ app, pluginId: PLUGIN_ID, settings: { autoRowHeightScope } });
+  new Notice(`autoRowHeightScope is now ${autoRowHeightScope}. It is live -- no reload needed.`);
 }
 
 /**
