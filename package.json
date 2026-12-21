@@ -1,7 +1,6 @@
 {
   "name": "bases-auto-row-height",
   "version": "1.2.0",
-  "description": "Adds an Auto row height to Bases table views, so each row grows to fit its content like a Markdown table.",
   "homepage": "https://mnaoumov.dev/obsidian-bases-auto-row-height/",
   "type": "module",
   "main": "main.js",
