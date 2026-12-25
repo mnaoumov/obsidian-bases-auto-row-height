@@ -82,7 +82,7 @@ describe('Plugin', () => {
     const addCommandSpy = vi.spyOn(plugin, 'addCommand');
     await plugin.onload();
     const ids = addCommandSpy.mock.calls.map(([command]) => command.id);
-    expect(ids.slice(ids.indexOf('report-bug'))).toStrictEqual(['report-bug', 'open-demo-vault', 'toggle-auto-row-height']);
+    expect(ids.slice(ids.indexOf('report-bug'))).toStrictEqual(['report-bug', 'request-feature', 'start-discussion', 'open-demo-vault', 'toggle-auto-row-height']);
   });
 
   it('lays tables out with the current row cap', async () => {
