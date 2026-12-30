@@ -769,6 +769,17 @@ describe('AutoRowHeightComponent', () => {
     expect(Object.hasOwn(store, 'cellLines')).toBe(false);
   });
 
+  it('adds the Cell height submenu when the menu opens from the icon of a header cell', () => {
+    fixture.component.load();
+    const { view } = createStoredView({ rowHeight: 'auto' });
+    view.updateVirtualDisplay();
+    const forEventSpy = vi.spyOn(Menu, 'forEvent');
+    const iconEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    view.header.cells[0]?.el.append(iconEl);
+    dispatchPrevented(iconEl);
+    expect(forEventSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves the column menu alone when the core opened none, outside a header cell, and outside Auto', () => {
     fixture.component.load();
     const { store, view } = createStoredView({ rowHeight: 'auto' });

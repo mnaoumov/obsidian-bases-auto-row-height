@@ -2,8 +2,7 @@ import type {
   BasesTableCellIndex,
   BasesTableRect,
   BasesTableRow,
-  BasesTableView,
-  BasesTableViewRegistration
+  BasesTableView
 } from '@obsidian-typings/obsidian-public-latest';
 import type {
   App,
@@ -319,7 +318,7 @@ export class AutoRowHeightComponent extends ComponentEx {
   private handleHeaderMenu(view: BasesTableView, event_: MouseEvent): void {
     // The core listener prevents the default when it opens its menu, and only then.
     const { targetNode } = event_;
-    if (!event_.defaultPrevented || !targetNode?.instanceOf(HTMLElement)) {
+    if (!event_.defaultPrevented || !targetNode || !isElement(targetNode)) {
       return;
     }
     // The listener sits on the header row, so the cell found is a header cell.
@@ -472,7 +471,7 @@ export class AutoRowHeightComponent extends ComponentEx {
     if (!basesPluginInstance || !Object.hasOwn(basesPluginInstance.registrations, TABLE_VIEW_TYPE)) {
       return;
     }
-    const registration: BasesTableViewRegistration = basesPluginInstance.registrations.table;
+    const registration = basesPluginInstance.registrations.table;
     const patchComponent = this.addChild(new MonkeyAroundComponent());
     this.patchComponent = patchComponent;
 
@@ -665,6 +664,17 @@ function getToggleState(tdEl: HTMLElement, property: string, cellLines: CellLine
 function isEditableTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
     || (target instanceof HTMLElement && target.isContentEditable);
+}
+
+/**
+ * Checks whether a node is an element. It reads the node type rather than `instanceof HTMLElement`, which before
+ * Obsidian `1.16.0` is false for a node from another window, and is false for the SVG icon of a header cell.
+ *
+ * @param node - The node to check.
+ * @returns Whether the node is an element. It is typed as `HTMLElement`, which `getCellFromDom` takes.
+ */
+function isElement(node: Node): node is HTMLElement {
+  return node.nodeType === Node.ELEMENT_NODE;
 }
 
 function markClampedCells(row: BasesTableRow, cellLines: CellLines, isExpanded: boolean): void {
