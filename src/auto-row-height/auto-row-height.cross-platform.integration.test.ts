@@ -28,6 +28,12 @@ interface GrowthResult {
   readonly before: number;
 }
 
+interface ScrollBeforeFrameResult {
+  readonly after: number;
+  readonly before: number;
+  readonly recorded: number;
+}
+
 interface ScrollResult {
   readonly after: number;
   readonly before: number;
@@ -134,6 +140,47 @@ describe('auto row height', () => {
       });
       expect(options).toMatchObject({ auto: 'Auto' });
 
+      // A scroll past the bottom of the fixed-height table must hold, through the redraw the scroll itself
+      // Causes and through a data update, which restores the view's last scroll. Both were clamped to the
+      // Fixed height, so the table jumped back. This comes before the click below, which opens the soft keyboard on
+      // A phone: the keyboard takes some padding off the scroller, and the browser then moves the offset itself.
+      const scrollAfterUpdate = await evalInObsidian({
+        async callback({ app }): Promise<ScrollResult> {
+          const SETTLE_DELAY_IN_MILLISECONDS = 500;
+          // eslint-disable-next-line no-restricted-syntax -- A closure runs inside Obsidian, where no cast helper can be imported, and the leaf's `View` shares no members with the Bases view it holds.
+          const view = (app.workspace.getMostRecentLeaf()?.view as unknown as TableViewHost).controller.view;
+          // The bottom of the laid-out table is past the bottom of the fixed-height one.
+          view.scrollEl.scrollTop = view.scrollEl.scrollHeight;
+          await sleep(SETTLE_DELAY_IN_MILLISECONDS);
+          const before = view.scrollEl.scrollTop;
+          const bottom = view.scrollEl.scrollHeight - view.scrollEl.clientHeight;
+          view.onDataUpdated();
+          await sleep(SETTLE_DELAY_IN_MILLISECONDS);
+          return { after: view.scrollEl.scrollTop, before, bottom };
+        },
+        vaultPath
+      });
+      // The scroll stays at the bottom: through the update the scroll itself causes, then through a data update.
+      expect(Math.abs(scrollAfterUpdate.before - scrollAfterUpdate.bottom)).toBeLessThanOrEqual(1);
+      expect(Math.abs(scrollAfterUpdate.after - scrollAfterUpdate.before)).toBeLessThanOrEqual(1);
+
+      // The browser reports a scroll with its next frame, and only then does the view record it. A data update that
+      // Comes first must keep the new offset too, instead of going back to the recorded one.
+      const scrollBeforeFrame = await evalInObsidian({
+        callback({ app }): ScrollBeforeFrameResult {
+          // eslint-disable-next-line no-restricted-syntax -- A closure runs inside Obsidian, where no cast helper can be imported, and the leaf's `View` shares no members with the Bases view it holds.
+          const view = (app.workspace.getMostRecentLeaf()?.view as unknown as TableViewHost).controller.view;
+          const recorded = view.scrollEl.scrollTop;
+          view.scrollEl.scrollTop = Math.round(recorded / 2);
+          const before = view.scrollEl.scrollTop;
+          view.onDataUpdated();
+          return { after: view.scrollEl.scrollTop, before, recorded };
+        },
+        vaultPath
+      });
+      expect(scrollBeforeFrame.recorded - scrollBeforeFrame.before).toBeGreaterThan(100);
+      expect(Math.abs(scrollBeforeFrame.after - scrollBeforeFrame.before)).toBeLessThanOrEqual(1);
+
       // A row deep in the table: clicking it must select that row, which the view finds from fixed heights
       // Unless the plugin corrects it.
       const clicked = await evalInObsidian({
@@ -170,29 +217,6 @@ describe('auto row height', () => {
       });
       expect(clicked.activeRow).toBe(30);
       expect(Math.abs(clicked.overlayDelta)).toBeLessThanOrEqual(1);
-
-      // A scroll past the bottom of the fixed-height table must hold, through the redraw the scroll itself
-      // Causes and through a data update, which restores the view's last scroll. Both were clamped to the
-      // Fixed height, so the table jumped back.
-      const scrollAfterUpdate = await evalInObsidian({
-        async callback({ app }): Promise<ScrollResult> {
-          const SETTLE_DELAY_IN_MILLISECONDS = 500;
-          // eslint-disable-next-line no-restricted-syntax -- A closure runs inside Obsidian, where no cast helper can be imported, and the leaf's `View` shares no members with the Bases view it holds.
-          const view = (app.workspace.getMostRecentLeaf()?.view as unknown as TableViewHost).controller.view;
-          // The bottom of the laid-out table is past the bottom of the fixed-height one.
-          view.scrollEl.scrollTop = view.scrollEl.scrollHeight;
-          await sleep(SETTLE_DELAY_IN_MILLISECONDS);
-          const before = view.scrollEl.scrollTop;
-          const bottom = view.scrollEl.scrollHeight - view.scrollEl.clientHeight;
-          view.onDataUpdated();
-          await sleep(SETTLE_DELAY_IN_MILLISECONDS);
-          return { after: view.scrollEl.scrollTop, before, bottom };
-        },
-        vaultPath
-      });
-      // The scroll stays at the bottom: through the update the scroll itself causes, then through a data update.
-      expect(Math.abs(scrollAfterUpdate.before - scrollAfterUpdate.bottom)).toBeLessThanOrEqual(1);
-      expect(Math.abs(scrollAfterUpdate.after - scrollAfterUpdate.before)).toBeLessThanOrEqual(1);
 
       // Content that renders after the layout, such as an image, grows its cell; the row follows it.
       const grown = await evalInObsidian({

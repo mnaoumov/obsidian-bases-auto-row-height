@@ -7,12 +7,6 @@ name: Release
 # publishes by itself, and `attest-release-assets.yml` attests its assets. There is no tag-push
 # trigger: on a push the `inputs` context is empty, so the boolean `dry-run` input gets '' and the
 # run fails at startup.
-#
-# No integration-command: the scroll test of the Auto table fails on the Linux runner, so run
-# `npm run test:integration:desktop` locally before a release.
-#
-# No android-integration-command: the Android suite does not pass on the emulator of the workflow
-# yet, so run `npm run test:integration:android` locally before a release.
 
 on:
   workflow_dispatch:
@@ -44,3 +38,5 @@ jobs:
       package-manager: npm
       bump: ${{ inputs.bump }}
       dry-run: ${{ inputs.dry-run }}
+      integration-command: npm run test:integration:desktop
+      android-integration-command: npm run test:integration:android

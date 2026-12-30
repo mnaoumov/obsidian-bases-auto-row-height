@@ -531,6 +531,14 @@ export class AutoRowHeightComponent extends ComponentEx {
     });
     patchComponent.registerMethodPatch({
       $object: tableViewPrototype,
+      methodName: 'onDataUpdated',
+      patchHandler: ({ fallback, originalThis }) => {
+        this.recordScroll(originalThis);
+        fallback();
+      }
+    });
+    patchComponent.registerMethodPatch({
+      $object: tableViewPrototype,
       methodName: 'onunload',
       patchHandler: ({ fallback, originalThis }) => {
         fallback();
@@ -539,6 +547,23 @@ export class AutoRowHeightComponent extends ComponentEx {
     });
 
     this.refresh();
+  }
+
+  /**
+   * Records the scroll offset of a laid-out table as the view's last one, which a data update restores.
+   *
+   * The view itself records it only in the redraw a scroll event causes, and the browser fires that event with its
+   * next frame. A data update before it would take the table back to the offset before the scroll.
+   *
+   * @param view - The table view.
+   */
+  private recordScroll(view: BasesTableView): void {
+    const containerHeight = this.viewStates.get(view)?.containerHeight ?? 0;
+    // The scroller of a hidden table reads as scrolled to the top, so the recorded offset is the right one.
+    if (containerHeight <= 0 || !view.containerEl.isShown()) {
+      return;
+    }
+    view.lastScroll = { ...view.lastScroll, top: view.scrollEl.scrollTop / containerHeight };
   }
 
   private setCellLines(view: BasesTableView, property: BasesPropertyId, lines: null | number): void {
