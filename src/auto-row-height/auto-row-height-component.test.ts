@@ -220,6 +220,11 @@ class FakeTableView {
     return group.collapsed === true;
   }
 
+  public onDataUpdated(): void {
+    this.pendingScroll = this.lastScroll;
+    this.updateVirtualDisplay();
+  }
+
   public onunload(): void {
     this.updateCount = -1;
   }
@@ -508,6 +513,45 @@ describe('AutoRowHeightComponent', () => {
     expect(view.scrollEl.scrollTop).toBe(160);
     expect(view.lastScroll).toStrictEqual({ left: 0, top: 0.5 });
     expect(view.pendingScroll).toBeNull();
+  });
+
+  it('keeps the scroll offset through a data update that comes before the redraw the scroll causes', () => {
+    fixture.component.load();
+    const view = createView([{ entries: makeEntries(100, 100, 100) }]);
+    view.updateVirtualDisplay();
+    expect(view.lastScroll).toStrictEqual({ left: 0, top: 0 });
+
+    // The browser reports a scroll with its next frame, so the view still holds the offset before it.
+    view.scrollEl.scrollTop = 160;
+    view.onDataUpdated();
+    expect(view.scrollEl.scrollTop).toBe(160);
+    expect(view.lastScroll).toStrictEqual({ left: 0, top: 0.5 });
+  });
+
+  it('keeps the last scroll of a hidden table through a data update, because a hidden scroller reads as scrolled to the top', () => {
+    fixture.component.load();
+    const view = createView([{ entries: makeEntries(100, 100, 100) }]);
+    view.updateVirtualDisplay();
+    view.scrollEl.scrollTop = 160;
+    view.updateVirtualDisplay();
+
+    view.shown = false;
+    view.scrollEl.scrollTop = 0;
+    view.onDataUpdated();
+    expect(view.lastScroll).toStrictEqual({ left: 0, top: 0.5 });
+  });
+
+  it('leaves the last scroll to the view on a data update of a table it never laid out, and of an empty one', () => {
+    fixture.component.load();
+    const short = createView([{ entries: makeEntries(100, 100, 100) }], '');
+    const empty = createView([]);
+    for (const view of [short, empty]) {
+      view.updateVirtualDisplay();
+      view.lastScroll = { left: 0, top: 0.25 };
+      view.scrollEl.scrollTop = 40;
+      view.onDataUpdated();
+      expect(view.lastScroll).toStrictEqual({ left: 0, top: 0.25 });
+    }
   });
 
   it('keeps the container at its laid-out height while the view redraws, so no scroller above it is clamped', () => {
