@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 1.3.1
+
+This release has 1 fix and 1 documentation change. 4 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### Fixed
+
+- **scroll:** keep the offset when a data update comes right after a scroll
+
+### Documentation
+
+- **agents:** name the packages that tilde ranges hold now
+
 ## 1.3.0
 
 This release has 1 new feature, 3 fixes and 2 documentation changes. 10 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
