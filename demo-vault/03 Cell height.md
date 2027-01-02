@@ -8,7 +8,7 @@ The setting belongs to one column of one table view, and only an Auto table uses
 
 Open the sample table and limit its `summary` column to two lines:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Show at most 2 lines of each summary
 ---
@@ -25,7 +25,7 @@ A click anywhere else in the cell still selects or edits it as before. The expan
 
 To let the column wrap in full again:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Wrap each summary in full
 ---

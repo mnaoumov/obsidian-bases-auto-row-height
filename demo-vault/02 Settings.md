@@ -22,7 +22,7 @@ Find them in Obsidian under **Settings → Community plugins → `Bases Auto Row
 
 Switch the sample table to Short and make Short views fit their rows too. The table stays laid out by content, although its row height is Short:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Set autoRowHeightScope to autoOrShort and the sample table to Short
 ---
@@ -34,7 +34,7 @@ Manual equivalent: pick **Views set to Auto or Short** in **Auto row height for*
 
 When you are done, put both back:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Reset autoRowHeightScope and the sample table to Auto
 ---
@@ -47,7 +47,7 @@ Manual equivalent: pick **Views set to Auto** again, then set the **Row height**
 
 Set the cap below the six rows of the sample table. The change applies live — the open tables are laid out again, so there is no reload.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Set maxRows to 3
 ---
@@ -58,7 +58,7 @@ Manual equivalent: type `3` into **Maximum rows** in the settings tab.
 
 Open [Projects](<./Materials/01 Auto row height/Projects.base>) now: its rows are all the same height again. When you are done, put the cap back:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Reset maxRows to its default
 ---
