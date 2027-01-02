@@ -15,7 +15,7 @@ The sample table lists six notes, each with a `summary` property of a different 
 
 Auto is a per-view option, saved in the base file as `rowHeight: auto`. Switch the sample table back to Short first, to see the difference:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Set the sample table to Short
 ---
@@ -24,7 +24,7 @@ await require('/demoSetup.ts').setRowHeight(app, '');
 
 Every row is now the same height, and the long summaries end in the middle of a sentence. Now switch it to Auto:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Set the sample table to Auto
 ---
@@ -37,7 +37,7 @@ Manual equivalent: open [Projects](<./Materials/01 Auto row height/Projects.base
 
 The `Bases Auto Row Height: Toggle Auto row height` command switches the table view in front of you between Auto and the row height it had before, without opening the view options. Give it a hotkey in **Settings → Hotkeys** to flip a table with one key.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Toggle Auto row height on the sample table
 ---
